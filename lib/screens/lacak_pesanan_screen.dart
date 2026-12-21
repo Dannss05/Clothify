@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../api_service.dart';
@@ -17,18 +18,30 @@ class LacakPesananScreen extends StatefulWidget {
 
 class _LacakPesananScreenState extends State<LacakPesananScreen> {
   late Future<Map<String, dynamic>> _future;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // perbarui status otomatis (pembayaran masuk, paket bergerak, dll)
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted) setState(_load);
+    });
   }
 
-  void _load() =>
-      _future = ApiService.get('pesanan_detail.php', {'id': '${widget.orderId}'});
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _load() => _future =
+      ApiService.get('pesanan_detail.php', {'id': '${widget.orderId}'});
 
   Future<void> _wa(String kode) async {
-    final teks = Uri.encodeComponent('Halo admin Clothify, saya ingin menanyakan pesanan #$kode');
+    final teks = Uri.encodeComponent(
+        'Halo admin Clothify, saya ingin menanyakan pesanan #$kode');
     final ok = await launchUrl(Uri.parse('https://wa.me/$kAdminWa?text=$teks'),
         mode: LaunchMode.externalApplication);
     if (!ok && mounted) snack(context, 'Tidak bisa membuka WhatsApp');
@@ -76,7 +89,9 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                   Text(sub,
                       style: TextStyle(
                           fontSize: 12,
-                          color: done || current ? Colors.black54 : Colors.black38)),
+                          color: done || current
+                              ? Colors.black54
+                              : Colors.black38)),
               ],
             ),
           ),
@@ -92,10 +107,13 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator(color: kGreen));
+          if (!snap.hasData && snap.connectionState != ConnectionState.done) {
+            return const Center(
+                child: CircularProgressIndicator(color: kGreen));
           }
-          if (snap.hasError || snap.data == null || snap.data!['success'] != true) {
+          if (snap.hasError ||
+              snap.data == null ||
+              snap.data!['success'] != true) {
             return const Center(child: Text('Gagal memuat pesanan'));
           }
           final o = snap.data!['order'];
@@ -122,9 +140,14 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
               case 2:
                 return st == 'diproses' ? 'Sedang disiapkan oleh admin' : '';
               case 3:
+                if (st == 'dikirim' && o['tracking_terakhir'] is Map) {
+                  return o['tracking_terakhir']['deskripsi'].toString();
+                }
                 return o['dikirim_at'] != null
                     ? waktu(o['dikirim_at'])
-                    : (st == 'dikirim' ? 'Sedang dalam perjalanan' : 'Akan segera dikirim');
+                    : (st == 'dikirim'
+                        ? 'Sedang dalam perjalanan'
+                        : 'Akan segera dikirim');
               default:
                 return o['selesai_at'] != null ? waktu(o['selesai_at']) : '';
             }
@@ -153,7 +176,8 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Pesanan #${o['kode']}',
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         StatusBadge(st),
                         const SizedBox(height: 4),
@@ -191,14 +215,17 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(children: [
                       ProdukImage(
-                          gambar: it['gambar']?.toString(), size: 50, radius: 10),
+                          gambar: it['gambar']?.toString(),
+                          size: 50,
+                          radius: 10),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(it['nama'],
-                                style: const TextStyle(fontWeight: FontWeight.w600)),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
                             Text(
                                 '${it['warna']} - ${it['ukuran']}  x${it['jumlah']}',
                                 style: const TextStyle(
@@ -206,7 +233,8 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                           ],
                         ),
                       ),
-                      Text(rupiah.format(toInt(it['harga']) * toInt(it['jumlah']))),
+                      Text(rupiah
+                          .format(toInt(it['harga']) * toInt(it['jumlah']))),
                     ]),
                   )),
               const Divider(height: 24),
@@ -214,7 +242,8 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
               _baris('Ongkos Kirim', rupiah.format(toInt(o['ongkir']))),
               _baris('Total', rupiah.format(toInt(o['total'])), bold: true),
               const SizedBox(height: 10),
-              Text('Dikirim ke: ${o['nama_penerima']} (${o['telepon']})\n${o['alamat']}',
+              Text(
+                  'Dikirim ke: ${o['nama_penerima']} (${o['telepon']})\n${o['alamat']}',
                   style: const TextStyle(fontSize: 12, color: Colors.black54)),
               if ((o['kurir'] ?? '').toString().isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -231,7 +260,8 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> {
                           '${o['kurir'].toString().toUpperCase()} ${o['layanan'] ?? ''} • estimasi ${(o['etd'] ?? '').toString().isEmpty ? '-' : o['etd']}'),
                       if ((o['resi'] ?? '').toString().isNotEmpty)
                         Text('No. Resi: ${o['resi']}',
-                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),

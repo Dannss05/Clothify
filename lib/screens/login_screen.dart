@@ -4,6 +4,7 @@ import '../api_service.dart';
 import '../constants.dart';
 import '../widgets.dart';
 import 'role_router.dart';
+import '../server_dialog.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -45,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        snack(context, 'Tidak bisa terhubung ke server. Cek XAMPP & baseUrl.');
+        snack(context, 'Tidak bisa terhubung ke server. Cek XAMPP, WiFi, atau ketuk ikon gear untuk mengisi alamat server.');
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -86,7 +87,15 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(
               children: [
-                const SizedBox(height: 40),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.settings, color: Colors.white54),
+                    tooltip: 'Alamat server',
+                    onPressed: () => tampilkanPengaturanServer(context),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 const LogoMark(size: 110),
                 const BrandText(size: 34),
                 const SizedBox(height: 8),

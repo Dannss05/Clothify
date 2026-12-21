@@ -5,10 +5,12 @@ import 'constants.dart';
 import 'widgets.dart';
 import 'screens/login_screen.dart';
 import 'screens/role_router.dart';
+import 'api_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
+  await ApiService.loadBaseUrl();
   runApp(const ClothifyApp());
 }
 

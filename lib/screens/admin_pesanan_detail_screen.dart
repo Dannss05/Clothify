@@ -23,8 +23,8 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
     _load();
   }
 
-  void _load() =>
-      _future = ApiService.get('pesanan_detail.php', {'id': '${widget.orderId}'});
+  void _load() => _future =
+      ApiService.get('pesanan_detail.php', {'id': '${widget.orderId}'});
 
   Future<void> _ubah(String status, {String? konfirmasi, String? resi}) async {
     if (konfirmasi != null) {
@@ -73,7 +73,8 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
           const SizedBox(height: 10),
           TextField(
               controller: c,
-              decoration: const InputDecoration(labelText: 'Nomor resi')),
+              decoration: const InputDecoration(
+                  labelText: 'Nomor resi (kosongkan = otomatis)')),
         ]),
         actions: [
           TextButton(
@@ -86,10 +87,6 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
       ),
     );
     if (yes != true) return;
-    if (c.text.trim().isEmpty) {
-      if (mounted) snack(context, 'Nomor resi wajib diisi');
-      return;
-    }
     await _ubah('dikirim', resi: c.text.trim());
   }
 
@@ -101,9 +98,12 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator(color: kGreen));
+            return const Center(
+                child: CircularProgressIndicator(color: kGreen));
           }
-          if (snap.hasError || snap.data == null || snap.data!['success'] != true) {
+          if (snap.hasError ||
+              snap.data == null ||
+              snap.data!['success'] != true) {
             return const Center(child: Text('Gagal memuat pesanan'));
           }
           final o = snap.data!['order'];
@@ -137,6 +137,8 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
                     const SizedBox(height: 6),
                     Text(
                         'Kurir: ${(o['kurir'] ?? '-').toString().toUpperCase()} ${o['layanan'] ?? ''} • estimasi ${o['etd'] ?? '-'}'),
+                    Text(
+                        'Pembayaran: ${o['metode'] == 'va' ? 'Virtual Account ${o['bank']} (${o['va_number']})' : (o['metode'] == 'qris' ? 'QRIS' : 'Belum dipilih')}'),
                     if ((o['resi'] ?? '').toString().isNotEmpty)
                       Text('Resi: ${o['resi']}',
                           style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -151,10 +153,10 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
                     leading: ProdukImage(
                         gambar: it['gambar']?.toString(), size: 50, radius: 10),
                     title: Text(it['nama']),
-                    subtitle:
-                        Text('${it['warna']} - ${it['ukuran']}  x${it['jumlah']}'),
-                    trailing: Text(
-                        rupiah.format(toInt(it['harga']) * toInt(it['jumlah']))),
+                    subtitle: Text(
+                        '${it['warna']} - ${it['ukuran']}  x${it['jumlah']}'),
+                    trailing: Text(rupiah
+                        .format(toInt(it['harga']) * toInt(it['jumlah']))),
                   )),
               const Divider(),
               Row(children: [
@@ -167,7 +169,11 @@ class _AdminPesananDetailScreenState extends State<AdminPesananDetailScreen> {
                         color: kGreenDark)),
               ]),
               const SizedBox(height: 22),
-              if (st == 'menunggu_pembayaran') ...[
+              if (st == 'menunggu_pembayaran' && o['metode'] == 'va')
+                const Text(
+                    'Menunggu pembayaran Virtual Account. Status berubah otomatis setelah dibayar.',
+                    style: TextStyle(color: Colors.black54, fontSize: 12)),
+              if (st == 'menunggu_pembayaran' && o['metode'] != 'va') ...[
                 const Text(
                     'Cek mutasi/notifikasi QRIS kamu. Jika uang sudah masuk, konfirmasi pembayaran.',
                     style: TextStyle(color: Colors.black54, fontSize: 12)),

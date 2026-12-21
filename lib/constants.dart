@@ -52,7 +52,7 @@ final ThemeData lightSheetTheme = ThemeData(
 );
 
 // Nomor WhatsApp admin (format internasional tanpa +), dipakai tombol "Hubungi Admin"
-const String kAdminWa = '6289653571702';
+const String kAdminWa = '6281234567890';
 
 const Map<String, Color> kWarna = {
   'Hitam': Colors.black,
